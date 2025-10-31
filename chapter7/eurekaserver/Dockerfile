@@ -1,31 +1,37 @@
-#stage 1
-#Start with a base image containing Java runtime
-FROM openjdk:11-slim as build
+# STAGE 1: BUILD (Compiles and Packages the JAR)
+FROM amazoncorretto:21-alpine AS build
 
-# Add Maintainer Info
-LABEL maintainer="Illary Huaylupo <illaryhs@gmail.com>"
+LABEL maintainer="Simon Gawr <g.dakthak@gmail.com>"
 
-# The application's jar file
-ARG JAR_FILE
+# The application's JAR file is expected to be passed as an argument
+ARG JAR_FILE=target/licensing-service.jar
 
-# Add the application's jar to the container
+# Copy the fat JAR file into the container
 COPY ${JAR_FILE} app.jar
 
-#unpackage jar file
-RUN mkdir -p target/dependency && (cd target/dependency; jar -xf /app.jar)
+# STAGE 2: LAYER EXTRACTION (Extracts the layers for caching)
+FROM amazoncorretto:21-alpine AS extractor
 
-#stage 2
-#Same Java runtime
-FROM openjdk:11-slim
+# Copy the JAR from the build stage
+COPY --from=build /app.jar app.jar
 
-#Add volume pointing to /tmp
+# Use Spring Boot layertools to extract layers
+RUN java -Djarmode=layertools -jar app.jar extract --destination extracted
+# STAGE 3: RUNTIME (Minimal image for execution)
+FROM amazoncorretto:21-alpine
+
+# Add volume for Spring Boot temp files
 VOLUME /tmp
 
-#Copy unpackaged application to new container
-ARG DEPENDENCY=/target/dependency
-COPY --from=build ${DEPENDENCY}/BOOT-INF/lib /app/lib
-COPY --from=build ${DEPENDENCY}/META-INF /app/META-INF
-COPY --from=build ${DEPENDENCY}/BOOT-INF/classes /app
+# Create a non-root user for better security
+RUN addgroup --system spring && adduser --system spring --ingroup spring
+USER spring
 
-#execute the application
-ENTRYPOINT ["java","-cp","app:app/lib/*","com.optimagrowth.eureka.EurekaServerApplication"]
+# Copy layers in optimal order
+COPY --from=extractor extracted/dependencies/ ./
+COPY --from=extractor extracted/spring-boot-loader/ ./
+COPY --from=extractor extracted/snapshot-dependencies/ ./
+COPY --from=extractor extracted/application/ ./
+
+# Run the application using Spring Boot's JarLauncher
+ENTRYPOINT ["java", "org.springframework.boot.loader.JarLauncher"]

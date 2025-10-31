@@ -1,43 +1,103 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
-  <groupId>com.optimagrowth</groupId>
-  <version>0.0.1-SNAPSHOT</version>
-  <artifactId>ostock-parent-pom</artifactId>
-  <packaging>pom</packaging>
+    <modelVersion>4.0.0</modelVersion>
 
+    <groupId>com.optimagrowth</groupId>
+    <artifactId>ostock-parent-pom</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
 
-  <name>optimagrowth-parent-pom</name>
-  <description>Parent Pom for the optimagrowth project</description>
+    <name>optimagrowth-parent-pom</name>
+    <description>Parent Pom for the optimagrowth project</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>2.2.3.RELEASE</version>
+        <version>3.5.6</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
     <properties>
-	 <docker.image.prefix>ostock</docker.image.prefix>
-	</properties>
+        <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <docker.image.prefix>ostock</docker.image.prefix>
+        <!-- Define Lombok version for compatibility with Java 21 -->
+        <lombok.version>1.18.30</lombok.version>
+    </properties>
 
-  <modules>
-    <module>configserver</module>
-    <module>eurekaserver</module>
-    <module>licensing-service</module>
-    <module>organization-service</module>
-  </modules>
-  <build>
-    <plugins>
-      <plugin>
-        <groupId>com.spotify</groupId>
-        <artifactId>dockerfile-maven-plugin</artifactId>
-        <version>1.4.13</version>
-        <configuration>
-             <skip>true</skip>
-        </configuration>
-      </plugin>
-    </plugins>
-  </build>
+    <modules>
+        <module>configserver</module>
+        <module>eurekaserver</module>
+        <module>licensing-service</module>
+        <module>organization-service</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Spring Cloud BOM -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>2025.0.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Resilience4j BOM -->
+            <dependency>
+                <groupId>io.github.resilience4j</groupId>
+                <artifactId>resilience4j-bom</artifactId>
+                <version>2.2.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Lombok Dependency Management (Version is now centrally controlled) -->
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>${lombok.version}</version>
+                <scope>provided</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <!-- Compiler configuration for Java 21 and Lombok -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <!-- FIX: Explicitly set the version to 3.13.0 (used by Spring Boot 3.5.x) -->
+                <!-- This helps resolve subtle compatibility errors when using the <release> tag -->
+                <version>3.13.0</version> 
+                <configuration>
+                    <!-- Use <release> for strict compatibility checks with JDK 9+ -->
+                    <release>${java.version}</release>
+                    <!-- Ensure Lombok is correctly configured as an annotation processor -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            
+            <!-- Docker Plugin -->
+            <plugin>
+                <groupId>com.spotify</groupId>
+                <artifactId>dockerfile-maven-plugin</artifactId>
+                <version>1.4.13</version>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

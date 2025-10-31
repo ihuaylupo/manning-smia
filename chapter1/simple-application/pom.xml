@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>2.2.2.RELEASE</version>
+		<version>3.3.4.RELEASE</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.huaylupo.spmia.ch01</groupId>
@@ -15,7 +15,7 @@
 	<description>Simple Application - Basic Spring Boot App.</description>
 
 	<properties>
-		<java.version>11</java.version>
+	<java.version>21</java.version>
 	</properties>
 
 	<dependencies>
